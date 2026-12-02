@@ -367,6 +367,10 @@ use_preset_vocabulary: false
 
 ### 3.2 调整键盘大小、圆角与字号
 
+先看一眼键盘各区域对应的 `metrics`（尺寸）与 `palette`（语义色）参数位置：
+
+![键盘 UI 尺寸与语义色参数速查图](images/keyboard-ui-metrics-palette.png)
+
 在 `/sdcard/hkrime/` 新建 `theme.json`（也可直接参考内置模板 [theme.sample.json](https://github.com/hazukieq/hkrime/blob/dev/app/src/main/assets/app/theme.sample.json)），只写你想改的字段即可，其余自动沿用 Classic Apple 默认值：
 
 ```json
@@ -470,6 +474,10 @@ use_preset_vocabulary: false
 | `roundCorner` | 否 | 跟随主题 | 覆盖当前键盘按键圆角半径（dp） |
 
 #### 3. 单个按键字段完整参考
+
+单键各字段在键帽上的对应位置、5 种 `role` 键帽角色以及行宽 `weight` 归一化示意如下：
+
+![单键字段解剖、role 键帽角色与行宽权重对照图](images/keyboard-key-anatomy-roles.png)
 
 | 字段 | 作用 | 示例 |
 |---|---|---|
