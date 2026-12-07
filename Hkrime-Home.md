@@ -1,6 +1,6 @@
 # Hkrime 用户 Wiki（零基础完整指南）
 
-> 本文面向**无编程基础**的普通用户，用最直白的语言和可直接复制修改的模板，带你学会自己加词、编写方言/拼音/双拼/形码方案、调整键盘外观配色以及自定义符号分类词库。
+> 本文面向普通用户与进阶定制者，用最直白的语言和可直接复制修改的模板，带你学会自己加词、编写方言/拼音/双拼/形码方案、调整键盘外观配色、自定义符号词库，以及通过可视化配置工坊与 Kotlin DSL 定制键盘布局。
 
 ---
 
@@ -20,6 +20,12 @@
    - [3.3 零门槛做一套自己的配色方案](#33-零门槛做一套自己的配色方案)
    - [3.4 内置键盘布局与自定义符号词库](#34-内置键盘布局与自定义符号词库)
    - [3.5 常见问题排查](#35-常见问题排查)
+4. [第四部分：自定义键盘布局指南（Kotlin DSL 与配置工坊）](#第四部分自定义键盘布局指南kotlin-dsl-与配置工坊)
+   - [4.1 自定义键盘的 3 个核心文件](#41-自定义键盘的-3-个核心文件)
+   - [4.2 可视化构建工作流（配置工坊）](#42-可视化构建工作流配置工坊)
+   - [4.3 KeyboardSpec Kotlin DSL 语法速查](#43-keyboardspec-kotlin-dsl-语法速查)
+   - [4.4 完整示例（14 键方言多键 & 26 键带数字行）](#44-完整示例14-键方言多键--26-键带数字行)
+   - [4.5 编译验证与常见问题排查](#45-编译验证与常见问题排查)
 
 ---
 
@@ -483,3 +489,153 @@ use_preset_vocabulary: false
 | 改完 `theme.json` 没变化 | 放错目录或 JSON 括号未闭合 | 确认路径为 `/sdcard/hkrime/theme.json`，保存后重选配色或重启输入法 |
 | 配色列表里没出现新配色 | 色号格式不对或放在 `themes/` 下但后缀不是 `.json` | 确认色号为 `#RRGGBB` / `#AARRGGBB`，文件后缀为 `.json` |
 | 老版本里的 `hakka.trime.yaml` 改了无效 | v6 已彻底迁移到 JSON 主题与内置 Kotlin DSL 布局 | 请改用 `/sdcard/hkrime/theme.json` 或 `/sdcard/hkrime/themes/*.json` |
+
+---
+
+## 第四部分：自定义键盘布局指南（Kotlin DSL 与配置工坊）
+
+> hkrime 的键盘布局采用**强类型 Kotlin DSL（`KeyboardSpec`）**在工程内编译声明，单遍直排渲染、零运行时解析开销；外观配色与尺寸继续由 `/sdcard/hkrime/theme.json` 管理，两者彻底解耦。
+>
+> **不想手写代码？** 可直接用浏览器打开项目自带的可视化配置工坊 **[`tools/config-studio/index.html`](https://github.com/hazukieq/Hkrime/blob/dev/tools/config-studio/index.html)**，切换到 **「键盘构建 (DSL)」** 标签页，通过拖拽按键、调整权重与左侧保留列参数，一键导出可直接编译的 Kotlin DSL 与注册代码。
+
+### 4.1 自定义键盘的 3 个核心文件
+
+| 步骤 | 文件位置 | 作用 |
+|---|---|---|
+| **1. 定义布局 DSL** | `app/src/main/java/com/hazukieq/hkrime/ui/keyboard/BuiltinKeyboardSpecs.kt` | 用 `keyboard(...) { ... }` 声明行、按键、权重、音素集与侧边栏，并在 `byId()` 中注册映射 |
+| **2. 注册布局目录** | `app/src/main/java/com/hazukieq/hkrime/ime/keyboard/BuiltinKeyboards.kt` | 在 `typingCatalog` 中登记 `LayoutInfo(id, name, type)`，让设置页与方案自动发现 |
+| **3. 方案绑定类型** | `/sdcard/hkrime/schemas/<你的方案>.schema.yaml` | 在 `keyboard:` 节点声明 `type` 与 `default_layout`，即可自动匹配该键盘 |
+
+### 4.2 可视化构建工作流（配置工坊）
+
+1. 用任意现代浏览器打开 **`tools/config-studio/index.html`**，点击顶部 **「键盘构建 (DSL)」**。
+2. 从 8 套内置模板任选一套作为起点（客语 12 键 / 9 键拼音 / 26 键拼音 / 五笔 / 五笔画 / 注音 / 英文 / 数字）。
+3. 从左侧 **组件面板 (Palette)** 点击或直接拖拽按键到任意行；在手机等比画布中拖拽排序、跨行移动，在右侧 **Inspector** 编辑 `label`、`weight`、`atoms`、`click`、`long`、`composing`、`hint`、`role` 与 `SyllableSidebarSpec` 左侧保留列。
+4. 画布下方实时输出通过规范校验的 **Kotlin DSL**，并可切换 **「接入注册代码」** 查看 `byId`、`typingCatalog` 与 `*.schema.yaml` 绑定片段，一键复制或下载 `.kt` 文件。
+
+### 4.3 `KeyboardSpec` Kotlin DSL 语法速查
+
+![单键字段解剖、role 键帽角色与行宽权重对照图](images/keyboard-key-anatomy-roles.png)
+
+- **顶层属性**：`id`、`name`、`type`、`asciiMode`、`resetAsciiMode`、`asciiKeyboard`、`horizontalGap`、`verticalGap`、`roundCorner`、`syllableSidebar = SyllableSidebarSpec(enabled = true, startRow = 0, endRow = 2, widthPercent = 15f)`。
+- **行与按键构建函数**（`row(heightWeight = 1f) { ... }`，同行 `weight` 自动归一化为 100%）：
+  - `atoms(label, atoms, long, weight, role)`：多键音素键（推荐，如 `atoms("abc", "a,b,c", long = "2", weight = 17.5f)`）
+  - `key(click, long, composing, hint, weight, role, textSize, sendBindings)`：普通字符或预设键（`PRIMARY`）
+  - `func(click, long, composing, hint, weight, sendBindings)`：功能灰底键（`FUNCTIONAL`）
+  - `accent(click, long, composing, weight)`：主强调蓝键（`ACCENT`，如回车/发送）
+  - `ghost(click, long, weight)`：透明无底色按键（`GHOST`，可点击）
+  - `space(weight)`：空格键简写；`spacer(weight)`：横向留白占位（`SPACER`，不响应点击）
+- **常用内置预设键**：`space`、`BackSpace`、`Return`、`Shift_L`、`Escape`、`delimiter`、`Keyboard_symbols`、`Keyboard_number`、`Keyboard_en`/`Keyboard_cn`/`Keyboard_cn_en`、`Keyboard_default`、`Keyboard_edit`、`Keyboard_clipboard`、`Menu`、`IME_switch`、`t9_1`..`t9_9`、`stroke_h/s/p/n/z/wild`、`num_0`..`num_9`、`bopo_*` 以及 `[]{Left}` / `(){Left}` 等组合宏。
+
+### 4.4 完整示例（14 键方言多键 & 26 键带数字行）
+
+#### 示例 1：自定义 14 键方言多键键盘（含左侧系统保留侧边栏）
+
+```kotlin
+/** 客语 · 十四键扩展（左侧 14% 保留侧边栏 + 4 行自定义音素网格） */
+val hakka14Key: KeyboardSpec by lazy {
+    keyboard(id = "hakka_14key", name = "客语 · 十四键", type = "14key") {
+        horizontalGap = 5
+        verticalGap = 8
+        syllableSidebar = SyllableSidebarSpec(enabled = true, startRow = 0, endRow = 2, widthPercent = 14f)
+        row {
+            atoms("nz", "nz", long = "@", weight = 14.5f)
+            atoms("q", "q", long = "`", weight = 14.5f)
+            atoms("t", "t", long = "~", weight = 14.5f)
+            atoms("abc", "a,b,c", long = "Keyboard_edit", weight = 14.5f)
+            atoms("def", "d,e,f", long = "#", weight = 14.5f)
+            func("BackSpace", weight = 13.5f)
+        }
+        row {
+            atoms("ng", "ng", long = "'", weight = 14.5f)
+            atoms("ghi", "g,h,i", long = "=", weight = 14.5f)
+            atoms("k", "k", long = "_", weight = 14.5f)
+            atoms("l", "l", long = "+", weight = 14.5f)
+            atoms("mno", "m,n,o", long = "*", weight = 14.5f)
+            func("！", long = "/", weight = 13.5f)
+        }
+        row {
+            atoms("th", "th", long = "copy", weight = 17.5f)
+            atoms("ps", "p,s", long = "paste", weight = 17.5f)
+            atoms("vur", "v,u,r", long = "cut", weight = 17.5f)
+            atoms("zj", "z,j", long = "[]{Left}", weight = 17.5f)
+            func("、", long = "Escape", weight = 16f)
+        }
+        row {
+            func("Keyboard_symbols", long = "Menu", weight = 14f)
+            func("Keyboard_number", weight = 16f)
+            space(weight = 38f)
+            func("Keyboard_en", composing = "delimiter", long = "IME_switch", weight = 16f)
+            accent("Return", weight = 16f)
+        }
+    }
+}
+```
+
+接入方式：
+1. 在 `BuiltinKeyboardSpecs.byId` 添加 `"hakka_14key" -> hakka14Key`；
+2. 在 `BuiltinKeyboards.typingCatalog` 添加 `KeyboardLayoutResolver.LayoutInfo("hakka_14key", "客语 · 十四键", "14key")`；
+3. 在方案 YAML 添加：
+```yaml
+keyboard:
+  type: 14key
+  default_layout: hakka_14key
+  compatible_types: [14key, 12key, qwerty]
+```
+
+#### 示例 2：带顶部独立数字行的 26 键键盘
+
+```kotlin
+val qwertyWithNumbers: KeyboardSpec by lazy {
+    keyboard(id = "qwerty_numrow", name = "26键·带数字行", type = KeyboardLayoutResolver.TYPE_QWERTY) {
+        horizontalGap = 4
+        verticalGap = 6
+        row(heightWeight = 0.82f) {
+            for (d in listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")) {
+                func("num_$d")
+            }
+        }
+        row {
+            key("q", long = "`"); key("w", long = "@"); key("e", long = "#")
+            key("r", long = "$"); key("t", long = "%"); key("y", long = "^")
+            key("u", long = "&"); key("i", long = "*"); key("o", long = "(){Left}")
+            key("p", long = "|")
+        }
+        row {
+            spacer(0.5f)
+            key("a", long = "!"); key("s", long = "~"); key("d", long = "-")
+            key("f", long = "_"); key("g", long = "\\"); key("h", long = "[]{Left}")
+            key("j", long = "{}{Left}"); key("k", long = ":"); key("l", long = ";")
+            spacer(0.5f)
+        }
+        row {
+            func("Shift_L", weight = 13f, sendBindings = false)
+            key("z", long = "?", weight = 10f); key("x", long = "cut", weight = 10f)
+            key("c", long = "copy", weight = 10f); key("v", long = "paste", weight = 10f)
+            key("b", long = "/", weight = 10f); key("n", long = "\"", weight = 10f)
+            key("m", long = "'", weight = 10f)
+            func("BackSpace", weight = 17f)
+        }
+        row {
+            func("Keyboard_number", long = "Keyboard_symbols", weight = 14f)
+            key(",", long = "Keyboard_edit", weight = 10f)
+            space(weight = 35f)
+            key(".", long = ">", weight = 10f)
+            func("Keyboard_en", long = "Menu", weight = 14f)
+            accent("Return", weight = 17f)
+        }
+    }
+}
+```
+
+### 4.5 编译验证与常见问题排查
+
+```bash
+cd hkrime
+JAVA_HOME=$HOME/openjdk/openjdk17 ./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/trime-3.2.7-debug.apk
+```
+
+- **设置页看不到新布局**：检查 `BuiltinKeyboards.typingCatalog` 注册与方案 YAML 的 `keyboard/type` / `compatible_types` 是否完全一致（全小写）。
+- **多键按不出音节**：多键音素键必须用 `atoms("标签", "a,b,c")`，严禁旧式数字 `click`。
+- **左侧保留列挤变形**：开启 `syllableSidebar` 后，`startRow..endRow` 的 `row { ... }` 中不要再手动放左侧标点键，系统会自动留出 `widthPercent` 槽位。
