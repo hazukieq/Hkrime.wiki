@@ -36,10 +36,11 @@
 打开手机「文件管理」→ 内部存储 → **`hkrime`**（完整路径通常是 `/sdcard/hkrime`）。  
 你会看到两类文件，各司其职、互不干扰：
 
-**① Rime 引擎数据（YAML / TXT，改完点「部署」生效）**
-- `schemas/*.schema.yaml`：**输入方案**（决定“按什么字母拼出什么音”）
-- `dicts/*.dict.yaml`：**词典文件**（里面是一行一行的“汉字 + 拼音”）
-- `dicts/custom_phrase.txt`：**自定义短语**（比如打 `yx` 直接出你的邮箱、打 `dz` 出地址）
+**① Rime 引擎数据（YAML / TXT / 模型，改完点「部署」生效）**
+- `schemas/*.schema.yaml`：**输入方案**（v2 声明式规范，支持音码 `phonology:`、双拼 `double_pinyin:`、形码 `table:` 与 `physic` 外设标识）
+- `dicts/*.dict.yaml`：**词典文件**（里面是一行一行的“汉字 + 拼音/编码”）
+- `dicts/custom_phrase.txt`：**自定义短语**（可在 **设置 → 键盘 → 管理自定义短语** 中直接图形化增删改并自动增量部署）
+- `models/*.klm` / `models/hkrime_bilingual_lm.bin`：**语言模型与可选端侧双语神经精排模型**（APK 已内置公开版 `hakka.klm` / `zh-hans.klm`；将 Release 附带的 `hkrime_bilingual_lm.bin` 放入 `models/` 即可热加载端侧 INT8 神经精排与独立记忆桶自学习）
 - `default.custom.yaml`：**启用方案清单**（决定菜单里显示哪些输入方案）
 
 **② App 外观与面板数据（纯 JSON / TXT，不经引擎、切配色或重启即生效）**
@@ -47,6 +48,7 @@
 - `symbols/*.txt`：**符号/表情/颜文字分类词库**（新增 `.txt` 即自动新增底部标签页）
 
 > [!TIP]
+> **外设物理键盘提示**：支持全部 26 键/全键盘方案及显式声明 `physic` 的方案；按 `Ctrl + Shift + /` 可实时切换方案、神经模型底座、横/竖排候选窗与每页候选数（横排 `←/→` 选词、`↑/↓` 翻页；竖排 `↑/↓` 选词、`←/→` 翻页）。
 > **修改前先备份！** 不确定会不会改坏时，把原文件复制一份重命名为 `xxx.yaml.bak` 放在旁边，改坏了把名字改回来就能秒还原。
 
 ### 2. 用什么软件编辑这些文件？
@@ -138,13 +140,16 @@ lexicon:       # 4. 词典与智能功能（挂哪本词典、简繁、整句、
 
 ```yaml
 keyboard:
-  type: 12key                      # 默认打开哪种触屏键盘
-  default: hakka_12key             # （可选）默认键盘布局名
-  compatible_types: [12key, qwerty] # 允许用户在快捷面板自由切换 12 键 / 26 键
+  type: 12key                               # 默认打开哪种触屏键盘
+  default: hakka_12key                      # （可选）默认键盘布局名
+  compatible_types: [12key, qwerty, physic] # 允许自由切换 12 键 / 26 键，并显式声明外设物理键盘支持
 ```
 
 > [!TIP]
-> 只要 `compatible_types` 里包含 `qwerty`（或 `wubi`），这个方案在平板/手机连接**蓝牙或磁吸物理键盘**时就会自动支持**桌面级外设悬浮候选窗**！
+> **外设物理键盘规范（`physic` 与全 26 键支持）**：
+> - 所有 26 键/全键盘类型（`qwerty`、`wubi`、`bopomofo`、`english`——涵盖音码、双拼、五笔、仓颉、拆字、注音、英文等）在连接蓝牙/磁吸物理键盘时**全部自动支持**桌面级外设悬浮候选窗；
+> - 也可在 `compatible_types` 中显式写入 **`physic`**（兼容 `physical`）明确标记该方案支持外设物理键盘接手模式；
+> - 仅纯触屏多键方案（`12key`、`9key`、`stroke`、`number` 且未声明 `qwerty`/`physic`）不会进入外设接手模式。
 
 ---
 
@@ -168,7 +173,7 @@ schema:
 keyboard:
   type: 12key                  # 默认键盘：12key / 9key / qwerty
   default: hakka_12key         # 默认布局：12键用 hakka_12key，9键用 pinyin_9key，26键用 letter
-  compatible_types: [12key, qwerty]
+  compatible_types: [12key, qwerty, physic]
 
 phonology:
   initials:
@@ -245,44 +250,46 @@ schema:
 
 keyboard:
   type: qwerty
-  compatible_types: [qwerty]
+  compatible_types: [qwerty, physic]
 
 double_pinyin:
-  # 零声母引导键（例如小鹤/自然码用原韵母首字母或固定引导键）
-  zero_initial_key: o
-  # 声母键位映射：字母 -> 实际声母
+  # 零声母规则：小鹤/自然码填 self，微软/搜狗填 o
+  zero_initial: self
+  expand_preedit: true
+  # 声母映射：真实声母 -> 按键字母
   initials:
-    u: sh
-    i: ch
-    v: zh
-  # 韵母键位映射：字母 -> 对应的韵母列表
+    zh: v
+    ch: i
+    sh: u
+  # 韵母映射：真实韵母 -> 按键字母
   finals:
-    q: [iu]
-    w: [ei]
-    e: [e]
-    r: [uan]
-    t: [ue, ve]
-    y: [un]
-    u: [u]
-    i: [i]
-    o: [o, uo]
-    p: [ie]
-    a: [a]
-    s: [ong, iong]
-    d: [ai]
-    f: [en]
-    g: [eng]
-    h: [ang]
-    j: [an]
-    k: [ing, uai]
-    l: [iang, uang]
-    z: [ou]
-    x: [ia, ua]
-    c: [ao]
-    v: [ui, v]
-    b: [in]
-    n: [iao]
-    m: [ian]
+    iu: q
+    ei: w
+    uan: r
+    ue: t
+    ve: t
+    un: y
+    uo: o
+    ie: p
+    ong: s
+    iong: s
+    ai: d
+    en: f
+    eng: g
+    ang: h
+    an: j
+    ing: k
+    uai: k
+    iang: l
+    uang: l
+    ou: z
+    ia: x
+    ua: x
+    ao: c
+    ui: v
+    in: b
+    iao: n
+    ian: m
 
 lexicon:
   dictionary: rime_ice
@@ -307,13 +314,13 @@ schema:
   description: 声明式形码方案
 
 keyboard:
-  type: wubi                   # 五笔填 wubi，笔画填 stroke
-  compatible_types: [wubi]     # 笔画填 [stroke]
+  type: wubi                       # 五笔填 wubi，笔画填 stroke
+  compatible_types: [wubi, physic] # 显式声明外设物理键盘支持；笔画填 [stroke]
 
 table:
   alphabet: "abcdefghijklmnopqrstuvwxy"   # 允许输入的按键字母（笔画方案填 "hspnz"）
   max_code_length: 4                      # 最大码长（五笔 4 码，笔画可填 0 表示不限）
-  auto_select: false                      # 满码唯一时是否自动上屏
+  auto_select: true                       # 满码顶功自动上屏（也可在 App 方案详情页实时开关）
   enable_completion: true                 # 是否显示编码补全提示
   # display_xlit:                         # （可选）把字母转成笔画符号显示在预览栏
   #   from: "hspnz"
