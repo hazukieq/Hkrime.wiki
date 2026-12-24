@@ -38,7 +38,7 @@
 **引擎数据（修改后在设置中点击「部署」生效）**
 - `schemas/*.toml`：输入方案（支持 `[phonology]`、`[double_pinyin]`、`[table]`）
 - `dicts/*.tsv`：纯文本词典（每行 `词条<Tab>读音/编码[<Tab>词频]`）
-- `dicts/custom_phrase.tsv`：自定义短语（可在 **设置 → 键盘 → 管理自定义短语** 直接编辑）
+- `dicts/custom_phrase.tsv`：自定义短语（可在 **设置 → 转换与联想 → 管理自定义短语** 直接编辑）
 - `conv/*.tsv` / `assoc/*.tsv`：繁简转换表与 Emoji / 颜文字联想表
 - `models/*.klm` / `models/hkrime_bilingual_lm.bin`：KenLM 语法模型与可选端侧双语神经精排模型
 - `userdb/*.hkudb` / `userdb/neural_cache.bin`：个人词频学习库与在线缓存（换机备份此目录即可）
@@ -48,7 +48,7 @@
 - `symbols/*.txt`：符号/表情/颜文字分类词库（新增 `.txt` 自动增加标签页）
 
 > [!TIP]
-> **外设物理键盘**：连接蓝牙/磁吸键盘时，支持全部 26 键方案及声明 `physic` 的方案。按 `Ctrl + Shift + /` 可实时切换方案、神经底座、横/竖排候选窗与每页候选数（横排 `←/→` 选词、`↑/↓` 翻页；竖排 `↑/↓` 选词、`←/→` 翻页）。
+> **外设物理键盘与桌面端**：连接蓝牙/磁吸键盘或使用 Linux `hkrime-ibus` 时，支持全部 26 键方案及声明 `physic` 的方案。按 `Ctrl + Shift + /` 可实时切换方案、神经底座、横/竖排候选窗与每页候选数（横排 `←/→` 选词、`↑/↓` 翻页；竖排 `↑/↓` 选词、`←/→` 翻页）；中文模式下按 `/`、`\`、`[`、`]`、`~` 会弹出歧义中文标点候选菜单，未在方案中使用的字母（如客语 `w/y/x`）会原样进入预编辑并支持 `Enter` 直接上屏。Linux 桌面端按日日志位于 `~/.config/ibus/hkrime/logs/ibus-YYYYMMDD.log`。
 
 #### 2. 编辑方式
 
@@ -97,7 +97,7 @@
 
 #### 方法 A：添加常用短语 / 邮箱 / 固定句
 
-打开 **设置 → 键盘 → 管理自定义短语** 直接增删改并自动生效；也可手动编辑 `/sdcard/hkrime/dicts/custom_phrase.tsv`（Linux 桌面为 `~/.config/ibus/hkrime/dicts/custom_phrase.tsv`），每行按 `文字<Tab>编码<Tab>权重` 填写：
+打开 **设置 → 转换与联想 → 管理自定义短语** 直接增删改并自动生效；也可手动编辑 `/sdcard/hkrime/dicts/custom_phrase.tsv`（Linux 桌面为 `~/.config/ibus/hkrime/dicts/custom_phrase.tsv`），每行按 `文字<Tab>编码<Tab>权重` 填写：
 
 ```text
 我的邮箱@example.com	yx	100
