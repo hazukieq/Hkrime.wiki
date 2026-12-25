@@ -35,7 +35,7 @@
 
 #### 1. 数据目录结构
 
-数据默认位于 `/sdcard/hkrime`，分为引擎数据与外观数据两类：
+数据默认位于 `/sdcard/hkrime`（Linux 桌面为 `~/.config/ibus/hkrime`，Windows 桌面为 `%APPDATA%\hkrime`，桌面端均支持在设置中更换目录），分为引擎数据与外观数据两类：
 
 **引擎数据（修改后在设置中点击「部署」生效）**
 - `schemas/*.toml`：输入方案（支持 `[phonology]`、`[double_pinyin]`、`[table]`）
@@ -50,7 +50,7 @@
 - `symbols/*.txt`：符号/表情/颜文字分类词库（新增 `.txt` 自动增加标签页）
 
 > [!TIP]
-> **外设物理键盘与桌面端**：连接蓝牙/磁吸键盘或使用 Linux `hkrime-ibus` 时，支持全部 26 键方案及声明 `physic` 的方案。按 `Ctrl + Shift + /` 可实时切换方案、神经底座、横/竖排候选窗与每页候选数（横排 `←/→` 选词、`↑/↓` 翻页；竖排 `↑/↓` 选词、`←/→` 翻页）；中文模式下按 `/`、`\`、`[`、`]`、`~` 会弹出歧义中文标点候选菜单，未在方案中使用的字母（如客语 `w/y/x`）会原样进入预编辑并支持 `Enter` 直接上屏。Linux 桌面端按日日志位于 `~/.config/ibus/hkrime/logs/ibus-YYYYMMDD.log`。
+> **外设物理键盘与桌面端**：连接蓝牙/磁吸键盘或使用 Linux `hkrime-ibus` / Windows `hkrime-win` 时，支持全部 26 键方案及声明 `physic` 的方案。按快捷键（Android/Windows `Ctrl + Shift + /`，Linux `Ctrl + Alt + /` 或 `F4`）可实时切换方案、神经底座、横/竖排候选窗与每页候选数（横排 `←/→` 选词、`↑/↓` 翻页；竖排 `↑/↓` 选词、`←/→` 翻页）；中文模式下按 `/`、`\`、`[`、`]`、`~` 会弹出歧义中文标点候选菜单，未在方案中使用的字母（如客语 `w/y/x`）会原样进入预编辑并支持 `Enter` 直接上屏。桌面端按日日志位于 `~/.config/ibus/hkrime/logs/ibus-YYYYMMDD.log`（Linux）或 `%APPDATA%\hkrime\logs\`（Windows）。
 
 #### 2. 编辑方式
 
@@ -91,7 +91,7 @@
 - **词典（`dicts/*.tsv`）**：纯文本词条表，每行记录 `词条<Tab>读音/编码[<Tab>词频]`。
 - **方案（`schemas/*.toml`）**：声明方案元数据、键盘适配、音系/双拼/码表规则及词典与语言模型。
 - **自定义短语（`dicts/custom_phrase.tsv`）**：固定短语或快捷编码，匹配时优先置顶。
-- **语言模型（`models/*.klm`、`models/hkrime_bilingual_lm.bin`）**：可选的 KenLM 统计语法模型与端侧神经精排模型。
+- **语言模型（`models/*.klm`、`models/zh-hans_tlm.bin`、`models/hkhw.bin`）**：可选的 KenLM 统计语法模型、端侧轻量神经精排模型与手写识别模型（公开模型统一由 [hazukieq/hkrime-model](https://github.com/hazukieq/hkrime-model) 分发）。
 
 ---
 
@@ -99,7 +99,7 @@
 
 #### 方法 A：添加常用短语 / 邮箱 / 固定句
 
-打开 **设置 → 转换与联想 → 管理自定义短语** 直接增删改并自动生效；也可手动编辑 `/sdcard/hkrime/dicts/custom_phrase.tsv`（Linux 桌面为 `~/.config/ibus/hkrime/dicts/custom_phrase.tsv`），每行按 `文字<Tab>编码<Tab>权重` 填写：
+打开 **设置 → 转换与联想 → 管理自定义短语** 直接增删改并自动生效；也可手动编辑 `/sdcard/hkrime/dicts/custom_phrase.tsv`（Linux 桌面为 `~/.config/ibus/hkrime/dicts/custom_phrase.tsv`，Windows 桌面为 `%APPDATA%\hkrime\dicts\custom_phrase.tsv`），每行按 `文字<Tab>编码<Tab>权重` 填写：
 
 ```text
 我的邮箱@example.com	yx	100
@@ -145,11 +145,11 @@ name = "高峰客语"
 script = "hans"
 paradigm = "phonology"
 layouts = ["12key", "qwerty", "physic"]
-default_layout = "hakka_12key"
+# default_layout = "my_custom_12key"  # 可选：仅当同一 type 下有多个布局实现时填写
 ```
 
-- **移动端触屏**：`layouts` 首项为默认键盘类型；可选填 `default_layout` 指定具体布局 ID（如 `hakka_12key`、`stroke_9key`）。
-- **外设与 Linux 桌面（IBus）**：
+- **移动端触屏**：`layouts` 填键盘类型名（支持内置类型 `12key`、`9key`、`qwerty`、`wubi`、`stroke`、`bopomofo`、`english`，也支持任意自定义键盘布局在 `BuiltinKeyboards.typingCatalog` 中注册的自定义 `type`，如 `14key`）。首项即默认触屏布局，**通常无需填写 `default_layout`**；仅当同一 `type` 下注册了多个具体布局 ID 需要消除歧义时，才可选填 `default_layout` 指定默认布局 ID。
+- **外设与桌面端（Linux IBus / Windows TSF）**：
   - 包含 `physic`、`qwerty`、`wubi`、`bopomofo`、`english` 任一项时，直接支持物理键盘；
   - 仅声明非 26 键（如 `9key`、`12key`、`number`）的音码方案，在桌面端会被强制禁用；
   - 仅声明非 26 键但属于 `table` 码表且键位为可打印 ASCII 字符（如笔画 `hspnz`）的方案，在桌面端标注为「勉强可用」并允许通过物理键映射输入。
@@ -174,7 +174,7 @@ sources = [
 #### 1. 路径查找规则
 
 - `file` 为相对于 `dicts/` 目录的路径（支持子目录，如 `cn_dicts/words.tsv`）。
-- 引擎按 **用户目录优先、共享目录兜底** 的顺序查找（Android 为 `/sdcard/hkrime/dicts/`，Linux 桌面为 `~/.config/ibus/hkrime/dicts/`）。
+- 引擎按 **用户目录优先、共享目录兜底** 的顺序查找（Android 为 `/sdcard/hkrime/dicts/`，Linux 桌面为 `~/.config/ibus/hkrime/dicts/`，Windows 桌面为 `%APPDATA%\hkrime\dicts\`）。
 - 找不到的词典文件会记录告警并跳过，不会导致整套部署中断；若所有来源均为空，则部署失败。
 
 #### 2. 三类分层（`tier`）与默认值
@@ -211,6 +211,7 @@ sources = [
 
 - **Android**：`/sdcard/hkrime/models/`
 - **Linux 桌面（IBus）**：`~/.config/ibus/hkrime/models/`
+- **Windows 桌面（TSF）**：`%APPDATA%\hkrime\models\`
 
 #### 1. KenLM 统计语法模型（`grammar_models`）
 
@@ -226,9 +227,9 @@ grammar_models = ["zh-hans.klm", "hakka.klm"]
 - **双拼继承**：`[double_pinyin]` 方案若未单独设置 `grammar_models` 或 `neural_lang_id`，会自动继承 `base_phonology` 所指向音码方案的对应配置。
 - **运行时开关**：可在设置中随时关闭「整句语法模型」，或对双模型方言方案开启「使用普通话底座」（临时停用第 2 个领域模型）。
 
-#### 2. 端侧神经精排模型（`hkrime_bilingual_lm.bin`）
+#### 2. 端侧神经精排模型（`neural_model`）
 
-- **自动热加载**：引擎部署时会自动探测 `models/hkrime_bilingual_lm.bin`，**无需在方案 `.toml` 中写路径**；不存在时零开销自动降级。
+- **声明式按需加载**：在 `[lexicon]` 中通过 `neural_model = "zh-hans_tlm.bin"` 指定 `models/` 下的端侧精排模型文件名（公开模型来自 [hazukieq/hkrime-model](https://github.com/hazukieq/hkrime-model)）；文件不存在时零开销自动降级。
 - **多语言分桶（`neural_lang_id`）**：在 `[lexicon]` 中用 `neural_lang_id` 区分不同语言/方言的学习分桶：
   - `0`（默认）：普通话 / 通用中文；
   - `1`：方言 / 客语；
@@ -237,7 +238,7 @@ grammar_models = ["zh-hans.klm", "hakka.klm"]
 
 ---
 
-### 六、方案全部支持参数一览表
+### 六、hkrime 方案规范全部参数一览表
 
 以下表格覆盖引擎与前端解析的全部 TOML 参数（未列出的自定义键会被忽略）。
 
@@ -252,8 +253,8 @@ grammar_models = ["zh-hans.klm", "hakka.klm"]
 | `description` | `string`（可选） | 方案简介，展示在方案详情页 |
 | `script` | `"hans"` / `"hant"`（默认 `"hans"`） | 词库底字简繁标识 |
 | `paradigm` | `"phonology"` / `"double_pinyin"` / `"table"`（默认 `"phonology"`） | 解码范式：音码、双拼或形码码表 |
-| `layouts` | `string[]`（可选） | 兼容键盘类型列表，首项为默认触屏布局；常用值：`12key`、`9key`、`qwerty`、`wubi`、`stroke`、`bopomofo`、`english`、`physic` |
-| `default_layout` | `string`（可选，Android） | 指定移动端默认加载的具体布局 ID（如 `hakka_12key`、`stroke_9key`） |
+| `layouts` | `string[]`（可选） | 兼容键盘类型列表，首项为默认触屏布局；内置类型含 `12key`、`9key`、`qwerty`、`wubi`、`stroke`、`bopomofo`、`english`、`physic`，**也支持填入任意自定义键盘布局注册的 `type`**（如 `"14key"`） |
+| `default_layout` | `string`（可选，通常省略） | 仅在**同一 `type` 下存在多个具体布局实现**时用于指定默认布局 ID（例如自定义了多个 `12key` 布局时填具体 ID）；单一布局直接靠 `layouts` 首项自动匹配即可 |
 
 #### 2. `[phonology]` 音码音系规则
 
@@ -303,10 +304,13 @@ grammar_models = ["zh-hans.klm", "hakka.klm"]
 
 | 参数 | 类型与默认值 | 说明 |
 |---|---|---|
-| `sources` | `(string \| { file, tier?, mix? })[]`（**必填**） | `.tsv` 词典来源列表；双拼若设置了 `base_phonology` 可共享基础方案编译产物 |
-| `user_dict` | `bool`（音码/双拼默认 `true`，码表默认 `false`） | 是否启用个人动态词频与造词库（`userdb/<id>.hkudb`） |
+| `sources` | `(string \| { file, tier?, mix?, scale? })[]`（**必填**，复用 `dict_name`/`base_phonology` 时可省略） | `.tsv` 词典来源列表；可选 `scale`（`> 0.0`）对单个词典源做概率缩放 |
+| `dict_name` | `string`（默认等于 `schema.id`） | 共用编译词典标识（生成/复用 `build/<dict_name>.hkdict`），如 `hakka_general` 设为 `"hakka"`、`double_pinyin_flypy` 设为 `"rime_ice"` |
+| `user_dict` | `bool`（音码/双拼默认 `true`，码表默认 `false`） | 是否启用个人动态词频与造词库（`userdb/<user_dict_name>.hkudb`） |
+| `user_dict_name` | `string`（默认等于 `schema.id`；双拼设了 `base_phonology` 时自动继承） | 共用用户词库标识，使关联方案共享个人学习记录与词频 |
 | `sentence` | `bool`（音码/双拼默认 `true`，码表默认 `false`） | 是否启用整句维特比解码（码表方案设为 `false`） |
 | `grammar_models` | `string[]`（默认 `[]`） | `models/` 下的 KenLM `.klm` 文件名列表，最多 2 个：`[基础模型, 领域模型]` |
+| `neural_model` | `string`（可选） | `models/` 下的端侧神经精排模型文件名（如 `"zh-hans_tlm.bin"`），缺省时跳过 |
 | `neural_lang_id` | `int`（`0~255`，默认 `0`） | 端侧神经模型分桶 ID：`0` 普通话/通用，`1` 方言/客语 |
 
 ---
@@ -329,7 +333,7 @@ description = "自定义客语音码方案（支持 12 键与 26 键）"
 script = "hans"
 paradigm = "phonology"
 layouts = ["12key", "qwerty", "physic"]
-default_layout = "hakka_12key"
+# default_layout = "my_custom_12key"  # 可选：仅当同一 type 下有多个布局实现时填写
 
 [phonology]
 multigraph_initials = ["th", "nz", "ng"]
@@ -468,6 +472,7 @@ sentence = false
 1. 将 `<id>.toml` 放入 `schemas/`，将 `.tsv` 词典放入 `dicts/`，如需模型将 `.klm` 放入 `models/`。
 2. **Android**：打开 **hkrime 设置 → 输入方案**（或键盘快捷面板「管理方案」），勾选新方案并保存，等待自动校验与部署完成。
 3. **Linux 桌面（IBus）**：打开 **首选项 → 方案** 勾选启用并点击 **「应用」**（配置统一保存于 `~/.config/ibus/hkrime/config.toml`）。
+4. **Windows 桌面（TSF）**：打开 **HkrimeSettings → 方案** 勾选启用并点击 **「使用」**，或通过托盘右键「切换方案」直接切换（配置统一保存于 `%APPDATA%\hkrime\config.toml`）。
 
 ---
 
@@ -480,7 +485,7 @@ sentence = false
 | 桌面端方案呈灰色无法启用 | `layouts` 仅含触屏非 26 键（如 `9key`/`12key`） | 若支持物理键盘输入，在 `layouts` 中补充 `"qwerty"` 或 `"physic"` |
 | 打字无候选 | `[lexicon].sources` 路径错误、列间用了空格而非 Tab，或读音被 `[phonology]` 过滤 | 核对 `dicts/` 路径、Tab 分隔符及声韵母定义 |
 | 通用词压过方言词 | `ext` 权重过高或未拆分 `tier` | 将方言词独立为 `tier = "dialect"` 并调高 `mix`（如 `0.32`）、调低 `ext` |
-| 模型放进 `models/` 未生效 | 文件名与 `grammar_models` 不一致，或未触发部署 | 确认文件名精确匹配后点击 **「部署」**（桌面端重启 IBus） |
+| 模型放进 `models/` 未生效 | 文件名与 `grammar_models` / `neural_model` 不一致，或未触发部署 | 确认文件名精确匹配后点击 **「部署」**（Linux 重启 IBus，Windows 在托盘点击「重新部署词典」） |
 | 方案解析失败 | 漏写英文双引号、误用中文引号或括号未闭合 | 确认所有字符串均使用英文 `""` 且括号成对闭合 |
 
 ---
