@@ -10,6 +10,7 @@
 2. [第二部分：方案与词典编写指南](#第二部分方案与词典编写指南)
 3. [第三部分：主题、配色与符号自定义指南](#第三部分主题配色与符号自定义指南)
 4. [第四部分：自定义键盘布局指南（Kotlin DSL）](#第四部分自定义键盘布局指南kotlin-dsl)
+5. [第五部分：桌面端与跨设备同步指南](#第五部分桌面端与跨设备同步指南)
 
 ---
 
@@ -26,6 +27,7 @@
 | [方案与词典](#第二部分方案与词典编写指南) | 添加词条、编写 `.toml` 方案与 `.tsv` 词库、词典分层权重、模型加载与完整参数一览表 |
 | [主题与配色](#第三部分主题配色与符号自定义指南) | 调整键盘高度、圆角与字号，制作浅色/深色配色，自定义符号分类 |
 | [键盘布局](#第四部分自定义键盘布局指南kotlin-dsl) | 使用可视化配置工坊导出 Kotlin DSL、配置侧边栏与多键音素集 |
+| [桌面端与跨设备同步](#第五部分桌面端与跨设备同步指南) | Linux / Windows 桌面端快捷键、托盘切换、公开模型源、自定义目录与三端无损同步 |
 
 ---
 
@@ -40,8 +42,8 @@
 - `dicts/*.tsv`：纯文本词典（每行 `词条<Tab>读音/编码[<Tab>词频]`）
 - `dicts/custom_phrase.tsv`：自定义短语（可在 **设置 → 转换与联想 → 管理自定义短语** 直接编辑）
 - `conv/*.tsv` / `assoc/*.tsv`：繁简转换表与 Emoji / 颜文字联想表
-- `models/*.klm` / `models/hkrime_bilingual_lm.bin`：KenLM 语法模型与可选端侧双语神经精排模型
-- `userdb/*.hkudb` / `userdb/neural_cache.bin`：个人词频学习库与在线缓存（换机备份此目录即可）
+- `models/*.klm` / `models/zh-hans_tlm.bin` / `models/hkhw.bin`：公开 KenLM 语法模型、端侧轻量 Transformer 精排模型与手写识别模型（统一由 [hazukieq/hkrime-model](https://github.com/hazukieq/hkrime-model) 分发）
+- `userdb/*.hkudb` / `userdb/neural_cache.bin`：个人词频学习库与在线缓存（支持 Android / Linux / Windows 跨设备目录无损同步）
 
 **外观与符号数据（切配色或重启输入法生效，无需部署）**
 - `theme.json` / `themes/*.json`：尺寸、圆角、字号与 `#RRGGBB` 语义色板
@@ -812,3 +814,73 @@ adb install -r app/build/outputs/apk/debug/trime-3.2.7-debug.apk
 | 多键按下不出音节 | 未用 `atoms` 声明音素集 | 多键音素键必须使用 `atoms("标签", "a,b,c")` |
 | 侧边栏挤压第一列按键 | 开启 `syllableSidebar` 后仍在 `row` 里放了左侧标点键 | `startRow..endRow` 内不要手写左侧标点键，系统会自动预留槽位 |
 | 数字行过高 | 未调整单行高度权重 | 使用 `row(heightWeight = 0.82f) { ... }` 微调 |
+
+---
+
+## 第五部分：桌面端与跨设备同步指南
+
+本部分说明 Linux（`hkrime-ibus`）、Windows 10/11（`hkrime-win`）桌面端与 Android 之间的跨设备同步、自定义配置目录、多方案共用词库、公开模型源与常见问题排查。
+
+### 一、内置方案与多方案共用词库
+
+三端统一打包来自 [hazukieq/hkrime-builtin-schemas](https://github.com/hazukieq/hkrime-builtin-schemas) 的 **全部 8 套公开方案**：
+
+- 音码与双拼：`hakka`（高峰客语）、`hakka_general`（高峰客语·通用）、`rime_ice`（雾凇拼音）、`double_pinyin_flypy`（小鹤双拼）
+- 形码与音标：`wubi86`（五笔 86）、`stroke`（五笔画）、`radical_pinyin`（部件拆字）、`ipa_yunlong`（雲龍國際音標）
+
+**共用词典与用户词库机制**（`[lexicon].dict_name` / `user_dict_name`）：
+- `hakka` 与 `hakka_general` 共用同一份编译词典（`build/hakka.hkdict`）与用户词库（`userdb/hakka.hkudb`）。
+- `rime_ice` 与 `double_pinyin_flypy` 共用同一份编译词典（`build/rime_ice.hkdict`）与用户词库（`userdb/rime_ice.hkudb`）。
+
+在任一关联方案中学习的新词与词频，切换至同组另一方案时自动生效，无需重复学习。
+
+### 二、公开离线模型源（`hazukieq/hkrime-model`）
+
+全部公开模型统一托管于 [hazukieq/hkrime-model](https://github.com/hazukieq/hkrime-model/releases)，由桌面端设置引导页按需下载并校验 SHA-256（不随前端安装包分发）：
+
+| 文件 | 用途 | 约体积 |
+|---|---|---|
+| `hakka.klm` | 高峰客语 KenLM 统计语法模型 | 1.2 MB |
+| `zh-hans.klm` | 通用汉语 KenLM 统计语法模型 | 14 MB |
+| `zh-hans_tlm.bin` | 通用汉语端侧轻量 Transformer 精排模型 | 7.6 MB |
+| `hkhw.bin` | 离线手写识别模型 | 6.1 MB |
+
+所有解码、词频学习与手写识别均在本地离线运行，零云端上报。
+
+### 三、跨设备无损同步（Android / Linux / Windows）
+
+`hkrime-core` 内置统一的跨设备目录同步接口（`hk_engine_sync_dir`），通过 Syncthing、Nextcloud、OneDrive、WebDAV 本地挂载文件夹或 U 盘即可在多台设备间无损合并个人词库。
+
+- **按设备目录隔离，无冲突覆盖**：每台设备在共享同步目录下拥有独立的 `<同步目录>/<device_id>/` 子目录。
+- **幂等无损合并**：同步时自动合并其他设备的 `*.hkudb`（跨平台二进制格式完全一致）、`custom_phrase.tsv` 与更新较新的 `themes/*.json`，再原子写回本机快照。
+- **空白新设备迁移**：在新设备上将同步目录指向同一共享目录并点击一次「立即同步」，即可无缝继承旧设备的全部学习词库与短语。
+
+| 平台 | 默认用户配置目录 | 同步设置入口 | 触发同步 |
+|---|---|---|---|
+| **Android** | `/sdcard/hkrime` | 设置 → 配置 → **跨设备同步目录**（默认 `/sdcard/hkrime/sync`） | 设置 → 配置 → **同步用户数据** |
+| **Linux (`hkrime-ibus`)** | `~/.config/ibus/hkrime`（支持更换） | `hkrime-setup` → 常规 → **目录与跨设备同步** | 设置页 **立即同步** 或顶栏托盘 **同步词库** |
+| **Windows (`hkrime-win`)** | `%APPDATA%\hkrime`（支持更换） | `HkrimeSettings` → 常规 → **目录与跨设备同步** | 设置页 **立即同步** 或托盘右键 **同步词库** |
+
+> [!TIP]
+> 同步目录**不能**与本机用户配置目录设为同一个目录，请选择独立的共享文件夹。
+
+### 四、桌面端快捷键、托盘与自定义目录
+
+| 功能 | Linux (`hkrime-ibus`) | Windows (`hkrime-win`) |
+|---|---|---|
+| 中 / 英文切换 | 单击 `Shift` | 单击 `Shift` |
+| 快捷设置菜单（可在「常规」中关闭） | `Ctrl+Alt+/` 或 `F4` | `Ctrl+Shift+/`、`F4` 或 `Ctrl+\`` |
+| 候选选词与翻页 | 横排 `←→` 选词、`↑↓ / - = / , .` 翻页；竖排 `↑↓` 选词、`←→ / - =` 翻页 | 同左 |
+| 手写板 / 符号表情 / 剪切板历史 | `Ctrl+Alt+;`（或 `Ctrl+Alt+H`）· `Ctrl+Alt+,` · `Ctrl+Alt+.` | `Ctrl+Shift+;` · `Ctrl+Shift+,` · `Ctrl+Shift+.` |
+
+- **系统托盘切换方案**：点击顶栏/任务栏 HKRIME 图标 → **「切换方案」**，可直接单选切换全部已启用方案；Linux 托盘开关（繁简/Emoji）会自动持久化到 `config.toml`。
+- **更换用户配置目录**：Linux（指针 `~/.config/ibus/hkrime-dir.conf`）与 Windows（注册表 `HKCU\Software\HKRIME\UserDataDir`）均支持在「常规 → 目录与跨设备同步」中无损迁移并一键恢复默认。
+
+### 五、桌面端常见问题排查
+
+| 现象 | 原因 | 解决办法 |
+|---|---|---|
+| 按空格上屏偶发滞后、粘滞或连击 | 使用 **2.4GHz 无线键盘** 且接收器邻近 **USB 3.0 线缆/接口**（如手机数据线）产生射频干扰导致丢松键包 | 换用有线连接，或使用 USB 2.0 延长线将 2.4GHz 接收器远离 USB 3.0 线缆与端口 |
+| Linux 候选窗主题或页码样式未生效 | 安装或更新 GNOME Shell 扩展 `hkrime-theme@hazukieq` 后，Wayland 会话需重新加载 | 在 Wayland 下注销并重新登录一次桌面会话 |
+| Windows 托盘图标在资源管理器重启后消失 | 旧版未监听 `TaskbarCreated` | 升级至 `v1.6.1+`（已自动监听 `TaskbarCreated` 并定时重试） |
+| 桌面端运行日志路径 | — | Linux：`~/.config/ibus/hkrime/logs/ibus-YYYYMMDD.log`；Windows：`%APPDATA%\hkrime\logs\` |
