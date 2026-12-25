@@ -321,7 +321,7 @@ grammar_models = ["zh-hans.klm", "hakka.klm"]
 
 #### 模板 1：音码 / 方言方案
 
-参考 [hakka.toml](../../app/src/main/assets/rime/schemas/hakka.toml) 与 [rime_ice.toml](../../app/src/main/assets/rime/schemas/rime_ice.toml)：
+参考 [hakka.toml](https://github.com/hazukieq/hkrime-builtin-schemas/blob/main/schemas/hakka.toml) 与 [rime_ice.toml](https://github.com/hazukieq/hkrime-builtin-schemas/blob/main/schemas/rime_ice.toml)：
 
 ```toml
 [schema]
@@ -513,9 +513,9 @@ hkrime 使用纯 Canvas 渲染与 JSON 主题配置管理外观尺寸与色板�
 
 下图展示了各区域对应的 `metrics`（尺寸）与 `palette`（语义色）参数位置：
 
-![键盘 UI 尺寸与语义色参数速查图](../images/keyboard-ui-metrics-palette.png)
+![键盘 UI 尺寸与语义色参数速查图](images/keyboard-ui-metrics-palette.png)
 
-在 `/sdcard/hkrime/` 新建 `theme.json`（参考 [theme.sample.json](../../app/src/main/assets/app/theme.sample.json)），仅填写需要修改的字段：
+在 `/sdcard/hkrime/` 新建 `theme.json`（参考 [theme.sample.json](https://github.com/hazukieq/hkrime/blob/dev/app/src/main/assets/app/theme.sample.json)），仅填写需要修改的字段：
 
 ```json
 {
@@ -617,7 +617,7 @@ hkrime 使用纯 Canvas 渲染与 JSON 主题配置管理外观尺寸与色板�
 hkrime 的键盘布局采用强类型 Kotlin DSL（`KeyboardSpec`）声明，外观配色与尺寸由 `/sdcard/hkrime/theme.json` 独立控制。
 
 > [!TIP]
-> 可用浏览器直接打开项目自带的可视化配置工坊 **[`tools/config-studio/index.html`](../../tools/config-studio/index.html)**，切换到 **「键盘构建 (DSL)」** 拖拽编辑按键并一键导出 Kotlin DSL 与注册代码。
+> 可用浏览器直接打开项目自带的可视化配置工坊 **`tools/config-studio/index.html`**，切换到 **「键盘构建 (DSL)」** 拖拽编辑按键并一键导出 Kotlin DSL 与注册代码。
 
 ---
 
@@ -673,7 +673,7 @@ hkrime 的键盘布局采用强类型 Kotlin DSL（`KeyboardSpec`）声明，外
 | `space(weight = 2f)` | `PRIMARY` | 空格键简写 |
 | `spacer(weight = 0.5f)` | `SPACER` | 纯横向留白占位（不绘制、不响应点击） |
 
-![键盘按键解剖与 5 种角色示意图](../images/keyboard-key-anatomy-roles.png)
+![键盘按键解剖与 5 种角色示意图](images/keyboard-key-anatomy-roles.png)
 
 #### 3. 常用内置预设键 ID
 
